@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimización de Horas — IO</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0d0f14;--surface:#141720;--surface2:#1c2030;
+    --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+    --text:#e8eaf0;--muted:#7a8099;
+    --accent:#4fffb0;--accent2:#5b8eff;--accent3:#ff6b6b;--accent4:#ffd166;
+    --radius:10px;
+    --font-display:'Syne',sans-serif;--font-body:'Inter',sans-serif;--font-mono:'DM Mono',monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.6;min-height:100vh}
+  .page-header{padding:2.5rem 2rem 1.5rem;border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+  .page-header::before{content:'';position:absolute;top:-60px;right:-60px;width:300px;height:300px;background:radial-gradient(circle,rgba(79,255,176,0.06) 0%,transparent 70%);pointer-events:none}
+  .header-tag{font-family:var(--font-mono);font-size:11px;color:var(--accent);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:.5rem}
+  h1{font-family:var(--font-display);font-size:2rem;font-weight:700;letter-spacing:-0.02em;color:#fff;line-height:1.2}
+  h1 span{color:var(--accent)}
+  .header-sub{color:var(--muted);font-size:13px;margin-top:.4rem}
+  .layout{display:grid;grid-template-columns:380px 1fr;min-height:calc(100vh - 120px)}
+  .sidebar{border-right:1px solid var(--border);padding:1.5rem;overflow-y:auto;background:var(--surface)}
+  .main{padding:1.5rem;background:var(--bg);overflow-y:auto}
+  .section-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:.75rem;display:flex;align-items:center;gap:8px}
+  .section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+  .input-group{margin-bottom:.6rem}
+  .input-group label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  .input-group input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--font-mono);font-size:13px;padding:7px 10px;outline:none;transition:border-color .15s}
+  .input-group input:focus{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(91,142,255,0.12)}
+  .input-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem}
+  .card-title{font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--text);margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .dot-green{background:var(--accent)}.dot-blue{background:var(--accent2)}.dot-red{background:var(--accent3)}.dot-yellow{background:var(--accent4)}
+  .btn-calc{width:100%;padding:12px;background:var(--accent);color:#0a1a12;border:none;border-radius:var(--radius);font-family:var(--font-display);font-size:14px;font-weight:700;letter-spacing:.05em;cursor:pointer;transition:all .2s;margin-top:1rem;text-transform:uppercase}
+  .btn-calc:hover{background:#6bffbf;transform:translateY(-1px)}
+  .btn-calc:active{transform:translateY(0)}
+  .btn-calc:disabled{background:#2a3a30;color:var(--muted);cursor:not-allowed;transform:none}
+  .results-hero{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:1.5rem;margin-bottom:1.25rem;position:relative;overflow:hidden}
+  .results-hero::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(79,255,176,0.04) 0%,transparent 60%);pointer-events:none}
+  .hero-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:.3rem}
+  .hero-value{font-family:var(--font-display);font-size:2.4rem;font-weight:700;color:var(--accent);letter-spacing:-0.03em}
+  .hero-sub{font-size:12px;color:var(--muted);margin-top:.2rem}
+  .worker-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-bottom:1.25rem}
+  .worker-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem}
+  .worker-name{font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem}
+  .area-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px}
+  .area-row:last-of-type{border-bottom:none}
+  .area-name{color:var(--muted)}.area-val{font-family:var(--font-mono);font-size:12px}
+  .area-val.v{color:var(--accent4)}.area-val.s{color:var(--accent2)}.area-val.d{color:var(--accent)}.area-val.c{color:var(--accent3)}.area-val.n{color:var(--muted)}
+  .subtotal-row{display:flex;justify-content:space-between;padding:7px 0 0;font-size:12px;margin-top:5px}
+  .subtotal-label{color:var(--muted);font-size:11px}.subtotal-val{font-family:var(--font-mono);font-weight:500;color:var(--text)}
+  .summary-table{width:100%;border-collapse:collapse;font-size:12px}
+  .summary-table th{font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}
+  .summary-table th:not(:first-child){text-align:right}
+  .summary-table td{padding:7px 8px;border-bottom:1px solid var(--border);color:var(--text)}
+  .summary-table td:not(:first-child){text-align:right;font-family:var(--font-mono)}
+  .summary-table tr:last-child td{border-bottom:none;font-weight:500}
+  .badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-family:var(--font-mono);letter-spacing:.06em}
+  .badge-green{background:rgba(79,255,176,0.12);color:var(--accent)}.badge-blue{background:rgba(91,142,255,0.12);color:var(--accent2)}
+  .badge-red{background:rgba(255,107,107,0.12);color:var(--accent3)}.badge-yellow{background:rgba(255,209,102,0.12);color:var(--accent4)}
+  .bar-wrapper{margin:8px 0 4px}
+  .bar-label{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px}
+  .bar-label span:first-child{color:var(--muted)}
+  .bar-track{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:2px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+  .placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;gap:1rem;color:var(--muted);text-align:center}
+  .placeholder-icon{font-size:3rem;opacity:.3}
+  .placeholder-text{font-size:13px;max-width:260px}
+  .error-msg{background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.25);border-radius:var(--radius);padding:1rem;color:var(--accent3);font-size:13px;margin-bottom:1rem}
+  .note-box{background:rgba(255,209,102,0.06);border:1px solid rgba(255,209,102,0.15);border-radius:6px;padding:8px 12px;font-size:11px;color:var(--accent4);margin-top:.75rem}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}.sidebar{border-right:none;border-bottom:1px solid var(--border)}.worker-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="page-header">
+  <div class="header-tag">Investigación de Operaciones · Programación Lineal</div>
+  <h1>Optimización de <span>Horas</span></h1>
+  <div class="header-sub">Maximización de ingresos — asignación de horas por área de trabajo</div>
+</div>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="section-label">Disponibilidad laboral</div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-green"></span>Horas mensuales</div>
+      <div class="input-row">
+        <div class="input-group"><label>Gerente (h/mes)</label><input type="number" id="hG" value="160" min="0"></div>
+        <div class="input-group"><label>Trabajador 1 (h/mes)</label><input type="number" id="hT1" value="160" min="0"></div>
+      </div>
+      <div class="input-group"><label>Trabajador 2 (h/mes)</label><input type="number" id="hT2" value="160" min="0"></div>
+    </div>
+
+    <div class="section-label">Capacidades máximas por área</div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-yellow"></span>Gerente</div>
+      <div class="input-row">
+        <div class="input-group"><label>Máx. ventas (h)</label><input type="number" id="maxVG" value="40" min="0"></div>
+        <div class="input-group"><label>Máx. soporte (h)</label><input type="number" id="maxSG" value="20" min="0"></div>
+      </div>
+      <div class="input-group"><label>Máx. desarrollo (h)</label><input type="number" id="maxDG" value="100" min="0"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-blue"></span>Trabajador 1</div>
+      <div class="input-row">
+        <div class="input-group"><label>Máx. desarrollo (h)</label><input type="number" id="maxDT1" value="40" min="0"></div>
+        <div class="input-group"><label>Máx. capacitación (h)</label><input type="number" id="maxCT1" value="30" min="0"></div>
+      </div>
+      <div class="input-group"><label>Máx. soporte (h)</label><input type="number" id="maxST1" value="90" min="0"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-red"></span>Trabajador 2</div>
+      <div class="input-group"><label>Máx. desarrollo (h)</label><input type="number" id="maxDT2" value="160" min="0"></div>
+    </div>
+
+    <div class="section-label">Proyectos</div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-green"></span>Demanda mensual</div>
+      <div class="input-row">
+        <div class="input-group"><label>Horas proyectos (h/mes)</label><input type="number" id="hProyectos" value="300" min="0"></div>
+        <div class="input-group"><label>N.° proyectos</label><input type="number" id="nProyectos" value="15" min="0"></div>
+      </div>
+    </div>
+
+    <div class="section-label">Clientes e ingresos</div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-blue"></span>Clientes</div>
+      <div class="input-row">
+        <div class="input-group"><label>Clientes fijos</label><input type="number" id="clientesFijos" value="15" min="0"></div>
+        <div class="input-group"><label>Clientes nuevos</label><input type="number" id="clientesNuevos" value="12" min="0"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-yellow"></span>Ingresos unitarios (Q)</div>
+      <div class="input-row">
+        <div class="input-group"><label>Ventas / cliente fijo</label><input type="number" id="ingVentas" value="1750" min="0"></div>
+        <div class="input-group"><label>Soporte / cliente fijo</label><input type="number" id="ingSoporte" value="1750" min="0"></div>
+      </div>
+      <div class="input-row">
+        <div class="input-group"><label>Desarrollo prom. (Q/mes)</label><input type="number" id="ingDesarrollo" value="15000" min="0"></div>
+        <div class="input-group"><label>Capacit. / cliente nuevo</label><input type="number" id="ingCapacitacion" value="954" min="0"></div>
+      </div>
+      <div class="input-group"><label>Costo trabajador no fijo (Q/h)</label><input type="number" id="costoNoFijo" value="250" min="0"></div>
+    </div>
+    <div class="section-label">Comparativo</div>
+    <div class="card">
+      <div class="card-title"><span class="dot dot-green"></span>Mes anterior</div>
+      <div class="input-group">
+        <label>Ingreso total mes anterior (Q)</label>
+        <input type="number" id="ingresoAnterior" value="65000" min="0">
+      </div>
+    </div>
+
+    <button class="btn-calc" id="btnCalc" onclick="resolver()">⚡ Calcular optimización</button>
+  </aside>
+
+  <main class="main" id="mainContent">
+    <div class="placeholder" id="placeholder">
+      <div class="placeholder-icon">◎</div>
+      <div class="placeholder-text">Ingresa los datos en el panel izquierdo y presiona <strong>Calcular</strong> para ver la asignación óptima de horas.</div>
+    </div>
+  </main>
+</div>
+
+<script>
+function v(id){return parseFloat(document.getElementById(id).value)||0}
+function fQ(n){return 'Q '+n.toLocaleString('es-GT',{minimumFractionDigits:2,maximumFractionDigits:2})}
+
+function resolver(){
+  const btn=document.getElementById('btnCalc');
+  btn.disabled=true; btn.textContent='Calculando…';
+  setTimeout(()=>{
+    try{ _resolver(); }
+    catch(e){ mostrarError('Error: '+e.message); }
+    finally{ btn.disabled=false; btn.textContent='⚡ Calcular optimización'; }
+  },50);
+}
+
+function _resolver(){
+  const hG=v('hG'), hT1=v('hT1'), hT2=v('hT2');
+  const maxVG=v('maxVG'), maxSG=v('maxSG'), maxDG=v('maxDG');
+  const maxDT1=v('maxDT1'), maxCT1=v('maxCT1'), maxST1=v('maxST1');
+  const maxDT2=v('maxDT2');
+  const hProy=v('hProyectos');
+  const cF=v('clientesFijos'), cN=v('clientesNuevos');
+  const ingV=v('ingVentas'), ingS=v('ingSoporte');
+  const ingD=v('ingDesarrollo'), ingC=v('ingCapacitacion');
+  const costoNF=v('costoNoFijo');
+
+  // Ingresos totales por área (fijos por contratos/clientes)
+  const ingVT = cF * ingV;   // total ventas
+  const ingST = cF * ingS;   // total soporte
+  const ingCT = cN * ingC;   // total capacitación
+  // ingD = ingreso desarrollo (fijo mensual, independiente de asignación)
+
+  // Horas totales de soporte posibles (gerente + T1)
+  const totalHSoporte = maxSG + maxST1;
+
+  // Coeficientes de ingreso por hora
+  const coefV = maxVG   > 0 ? ingVT / maxVG        : 0; // Q/h ventas
+  const coefS = totalHSoporte > 0 ? ingST / totalHSoporte : 0; // Q/h soporte
+  const coefC = maxCT1  > 0 ? ingCT / maxCT1       : 0; // Q/h capacitación
+  // Desarrollo: ingreso FIJO (15000/mes) → no entra en FO de optimización
+  // Solo el costo del trabajador no fijo es variable: -costoNF * XDN
+
+  /*
+    Variables: [XV1, XS1, XD1, XS2, XD2, XC2, XD3, XDN]
+               Gerente       T1              T2    NF
+    FO (maximizar):  coefV*XV1 + coefS*(XS1+XS2) + coefC*XC2 - costoNF*XDN + ingD(constante)
+    Para simplex (minimizar -FO), la constante ingD no afecta la solución óptima
+    pero sí se suma al reportar el resultado final.
+
+    Restricciones (todas ≤):
+    1)  XV1 + XS1 + XD1 ≤ hG          (disponibilidad gerente)
+    2)  XS2 + XD2 + XC2 ≤ hT1         (disponibilidad T1)
+    3)  XD3              ≤ hT2         (disponibilidad T2)
+    4)  XV1              ≤ maxVG       (cap ventas gerente)
+    5)  XS1              ≤ maxSG       (cap soporte gerente)
+    6)  XD1              ≤ maxDG       (cap desarrollo gerente)
+    7)  XD2              ≤ maxDT1      (cap desarrollo T1)
+    8)  XC2              ≤ maxCT1      (cap capacitación T1)
+    9)  XS2              ≤ maxST1      (cap soporte T1)
+    10) XD1+XD2+XD3+XDN ≤ hProy       (max horas desarrollo = hProy)
+    11) XD1+XD2+XD3+XDN ≥ hProy  → -(XD1+XD2+XD3+XDN) ≤ -hProy
+  */
+
+  /*
+    Variables: [XV1, XS1, XD1, XS2, XD2, XC2, XD3]  (7 variables, sin XDN)
+    XDN se calcula post-optimización: max(0, hProy - XD1 - XD2 - XD3)
+    FO (minimizar -FO): -coefV*XV1 - coefS*(XS1+XS2) - costoNF*(XD1+XD2+XD3) - coefC*XC2
+    El término costoNF en las variables de desarrollo maximiza horas internas
+    (cada hora interna de desarrollo ahorra costoNF del trabajador no fijo).
+  */
+  const c = [-coefV, -coefS, -costoNF, -coefS, -costoNF, -coefC, -costoNF];
+
+  const A = [
+    [1,1,1,0,0,0,0],  // gerente <= hG
+    [0,0,0,1,1,1,0],  // T1 <= hT1
+    [0,0,0,0,0,0,1],  // T2 <= hT2
+    [1,0,0,0,0,0,0],  // XV1 <= maxVG
+    [0,1,0,0,0,0,0],  // XS1 <= maxSG
+    [0,0,1,0,0,0,0],  // XD1 <= maxDG
+    [0,0,0,0,1,0,0],  // XD2 <= maxDT1
+    [0,0,0,0,0,1,0],  // XC2 <= maxCT1
+    [0,0,0,1,0,0,0],  // XS2 <= maxST1
+    [0,0,1,0,1,0,1],  // XD1+XD2+XD3 <= hProy
+  ];
+  const b = [hG,hT1,hT2,maxVG,maxSG,maxDG,maxDT1,maxCT1,maxST1,hProy];
+
+  const result = simplex(c, A, b);
+  if(!result||result.status!=='optimal'){
+    mostrarError('El problema no tiene solución factible con estos datos.');
+    return;
+  }
+
+  const x = result.x;
+  const [XV1,XS1,XD1,XS2,XD2,XC2,XD3] = x.map(xi=>Math.max(0,xi));
+  const XDN = Math.max(0, hProy - XD1 - XD2 - XD3);
+
+  // Ingresos por componente
+  const iVentas   = XV1 * coefV;
+  const iSoporte  = (XS1+XS2) * coefS;
+  const iCap      = XC2 * coefC;
+  const iDesarr   = ingD;           // fijo
+  const costNF    = XDN * costoNF;
+
+  const totalOptimo = iVentas + iSoporte + iCap + iDesarr - costNF;
+
+  // Ingresos por trabajador
+  const ingGerente = XV1*coefV + XS1*coefS;
+  const ingT1      = XS2*coefS  + XC2*coefC;
+  const ingT2      = 0; // T2 solo hace desarrollo (ingreso fijo, no asignado individualmente)
+  const ingNF_net  = -costNF;
+
+  mostrarResultados({
+    XV1,XS1,XD1,XS2,XD2,XC2,XD3,XDN,
+    iVentas,iSoporte,iCap,iDesarr,costNF,
+    ingGerente,ingT1,
+    coefV,coefS,coefC,costoNF,
+    totalOptimo,
+    hG,hT1,hT2,maxVG,maxSG,maxDG,maxDT1,maxCT1,maxST1,hProy,
+    ingresoAnterior: v('ingresoAnterior'),
+    clientesNuevos: cN
+  });
+}
+
+function mostrarResultados(r){
+  const ph=document.getElementById('placeholder');
+  if(ph) ph.style.display='none';
+  const horasTotal = r.XV1+r.XS1+r.XD1+r.XS2+r.XD2+r.XC2+r.XD3+r.XDN;
+  const nfNote = r.XDN>0.5
+    ? `<div class="note-box">⚠ Se requiere trabajador no fijo: ${r.XDN.toFixed(0)} h/mes — Costo: ${fQ(r.costNF)}</div>`
+    : `<div class="note-box" style="color:var(--accent);border-color:rgba(79,255,176,0.15);background:rgba(79,255,176,0.05)">✓ No es necesario contratar trabajador no fijo este mes.</div>`;
+
+  const incremento = r.ingresoAnterior > 0 ? ((r.totalOptimo - r.ingresoAnterior) / r.ingresoAnterior) * 100 : 0;
+  const horasTotDisp = r.hG + r.hT1 + r.hT2;
+  const utilizacion = horasTotDisp > 0 ? (horasTotal / horasTotDisp) * 100 : 0;
+  const incColor = incremento >= 0 ? 'var(--accent)' : 'var(--accent3)';
+  const incSigno = incremento >= 0 ? '+' : '';
+
+  document.getElementById('mainContent').innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.25rem">
+      <div class="card" style="margin:0;text-align:center">
+        <div class="hero-label" style="text-align:center">Incremento vs mes anterior</div>
+        <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:700;color:${incColor};letter-spacing:-0.02em;margin-top:.3rem">${incSigno}${incremento.toFixed(2)}%</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:.2rem">${fQ(r.ingresoAnterior)} → ${fQ(r.totalOptimo)}</div>
+      </div>
+      <div class="card" style="margin:0;text-align:center">
+        <div class="hero-label" style="text-align:center">Utilización del personal</div>
+        <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:700;color:var(--accent2);letter-spacing:-0.02em;margin-top:.3rem">${utilizacion.toFixed(1)}%</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:.2rem">${horasTotal.toFixed(0)} / ${horasTotDisp} h asignadas</div>
+      </div>
+      <div class="card" style="margin:0;text-align:center">
+        <div class="hero-label" style="text-align:center">Nuevos clientes captados</div>
+        <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:700;color:var(--accent4);letter-spacing:-0.02em;margin-top:.3rem">${r.clientesNuevos}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:.2rem">vía capacitación — ${fQ(r.iCap)}</div>
+      </div>
+    </div>
+
+    <div class="results-hero">
+      <div class="hero-label">Ingreso mensual óptimo</div>
+      <div class="hero-value">${fQ(r.totalOptimo)}</div>
+      <div class="hero-sub">${horasTotal.toFixed(0)} horas asignadas en total</div>
+    </div>
+
+    <div class="worker-grid">
+      <div class="worker-card">
+        <div class="worker-name" style="color:rgba(255,209,102,0.8)">◈ Gerente</div>
+        ${ar('Ventas','v',r.XV1,r.XV1*r.coefV)}
+        ${ar('Soporte','s',r.XS1,r.XS1*r.coefS)}
+        ${ar('Desarrollo','d',r.XD1,0,'(ingreso fijo)')}
+        <div class="subtotal-row"><span class="subtotal-label">Ingreso subtotal</span><span class="subtotal-val">${fQ(r.ingGerente)}</span></div>
+      </div>
+
+      <div class="worker-card">
+        <div class="worker-name" style="color:rgba(91,142,255,0.8)">◈ Trabajador 1</div>
+        ${ar('Capacitación','c',r.XC2,r.XC2*r.coefC)}
+        ${ar('Soporte','s',r.XS2,r.XS2*r.coefS)}
+        ${ar('Desarrollo','d',r.XD2,0,'(ingreso fijo)')}
+        <div class="subtotal-row"><span class="subtotal-label">Ingreso subtotal</span><span class="subtotal-val">${fQ(r.ingT1)}</span></div>
+      </div>
+
+      <div class="worker-card">
+        <div class="worker-name" style="color:rgba(255,107,107,0.8)">◈ Trabajador 2</div>
+        ${ar('Desarrollo','d',r.XD3,0,'(ingreso fijo)')}
+        <div class="subtotal-row"><span class="subtotal-label">Ingreso</span><span class="subtotal-val" style="color:var(--muted);font-size:11px">incluido en desarrollo</span></div>
+      </div>
+
+      <div class="worker-card">
+        <div class="worker-name" style="color:rgba(127,127,127,0.7)">◈ No Fijo</div>
+        ${ar('Desarrollo','n',r.XDN,0,'(ingreso fijo)')}
+        <div class="subtotal-row"><span class="subtotal-label">Costo</span><span class="subtotal-val" style="color:var(--accent3)">${r.XDN>0.5?'− '+fQ(r.costNF):'Q 0.00'}</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:.75rem"><span class="dot dot-green"></span>Resumen por área</div>
+      <table class="summary-table">
+        <thead><tr><th>Área</th><th>Ingreso (Q/mes)</th><th>Horas (h/mes)</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge badge-yellow">Ventas</span></td><td>${fQ(r.iVentas)}</td><td>${r.XV1.toFixed(0)}</td></tr>
+          <tr><td><span class="badge badge-blue">Soporte</span></td><td>${fQ(r.iSoporte)}</td><td>${(r.XS1+r.XS2).toFixed(0)}</td></tr>
+          <tr><td><span class="badge badge-green">Desarrollo</span></td><td>${fQ(r.iDesarr)}</td><td>${(r.XD1+r.XD2+r.XD3+r.XDN).toFixed(0)}</td></tr>
+          <tr><td><span class="badge badge-red">Capacitación</span></td><td>${fQ(r.iCap)}</td><td>${r.XC2.toFixed(0)}</td></tr>
+          ${r.costNF>0?`<tr><td><span class="badge" style="background:rgba(120,120,120,0.15);color:var(--muted)">Costo NF</span></td><td style="color:var(--accent3)">− ${fQ(r.costNF)}</td><td>${r.XDN.toFixed(0)}</td></tr>`:''}
+          <tr><td style="color:var(--text);font-weight:500">Total</td><td style="color:var(--accent)">${fQ(r.totalOptimo)}</td><td>${((r.XV1+r.XS1+r.XD1+r.XS2+r.XD2+r.XC2+r.XD3+r.XDN)).toFixed(0)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:.75rem"><span class="dot dot-blue"></span>Uso de capacidad</div>
+      ${bw('Gerente — total',r.XV1+r.XS1+r.XD1,r.hG,'var(--accent4)')}
+      ${bw('Trabajador 1 — total',r.XS2+r.XD2+r.XC2,r.hT1,'var(--accent2)')}
+      ${bw('Trabajador 2 — total',r.XD3,r.hT2,'var(--accent3)')}
+      ${bw('Ventas del Gerente',r.XV1,r.maxVG,'var(--accent4)')}
+      ${bw('Soporte del Gerente',r.XS1,r.maxSG,'var(--accent4)')}
+      ${bw('Soporte del Trabajador 1',r.XS2,r.maxST1,'var(--accent2)')}
+    </div>
+    ${nfNote}
+  `;
+}
+
+function ar(nombre,cls,horas,ingreso,nota=''){
+  const ingresoStr = nota ? `<span style="color:var(--muted);font-style:italic;font-size:11px">${horas.toFixed(0)} h ${nota}</span>` : `<span class="area-val ${cls}">${horas.toFixed(0)} h — ${fQ(ingreso)}</span>`;
+  return `<div class="area-row"><span class="area-name">${nombre}</span>${ingresoStr}</div>`;
+}
+
+function bw(label,val,max,color){
+  const pct=max>0?Math.min(100,val/max*100):0;
+  const tight=pct>=99;
+  return `<div class="bar-wrapper">
+    <div class="bar-label"><span>${label}</span><span style="color:${tight?'var(--accent3)':'var(--text)'}">${val.toFixed(0)} / ${max} h (${pct.toFixed(0)}%)</span></div>
+    <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${tight?'var(--accent3)':color}"></div></div>
+  </div>`;
+}
+
+function mostrarError(msg){
+  const ph=document.getElementById('placeholder');
+  if(ph) ph.style.display='none';
+  document.getElementById('mainContent').innerHTML=`<div class="error-msg">${msg}</div>`;
+}
+
+/* ===== Simplex ===== */
+function simplex(c,A_ub,b_ub){
+  const n=c.length,m=A_ub.length,ncols=n+m+1;
+  const tab=[],basic=[];
+  for(let i=0;i<m;i++){
+    const r=new Array(ncols).fill(0);
+    const rhs=b_ub[i];
+    if(rhs<0) return {status:'infeasible'};
+    for(let j=0;j<n;j++) r[j]=A_ub[i][j];
+    r[n+i]=1; r[ncols-1]=rhs;
+    tab.push(r); basic.push(n+i);
+  }
+  const obj=new Array(ncols).fill(0);
+  for(let j=0;j<n;j++) obj[j]=c[j];
+  tab.push(obj);
+  for(let iter=0;iter<3000;iter++){
+    const objR=tab[m];
+    let pivCol=-1,minVal=-1e-9;
+    for(let j=0;j<ncols-1;j++) if(objR[j]<minVal){minVal=objR[j];pivCol=j;}
+    if(pivCol===-1) break;
+    let pivRow=-1,minRatio=Infinity;
+    for(let i=0;i<m;i++){
+      const el=tab[i][pivCol];
+      if(el>1e-9){const ratio=tab[i][ncols-1]/el;if(ratio<minRatio){minRatio=ratio;pivRow=i;}}
+    }
+    if(pivRow===-1) return {status:'unbounded'};
+    basic[pivRow]=pivCol;
+    const pivEl=tab[pivRow][pivCol];
+    for(let j=0;j<ncols;j++) tab[pivRow][j]/=pivEl;
+    for(let i=0;i<=m;i++){
+      if(i===pivRow) continue;
+      const f=tab[i][pivCol];
+      if(Math.abs(f)<1e-14) continue;
+      for(let j=0;j<ncols;j++) tab[i][j]-=f*tab[pivRow][j];
+    }
+  }
+  const x=new Array(n).fill(0);
+  for(let i=0;i<m;i++) if(basic[i]<n) x[basic[i]]=Math.max(0,tab[i][ncols-1]);
+  return {status:'optimal',x,value:tab[m][ncols-1]};
+}
+</script>
+</body>
+</html>
